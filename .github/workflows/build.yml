@@ -7,14 +7,13 @@
 # Upstream already has a switch for this (used by its ASAN/TSAN configs):
 #   --@workerd//src/workerd/server:use_tcmalloc=False   -> falls back to the system (glibc) malloc
 #
-# Usage: put this file at .github/workflows/ in a PUBLIC repo (free ubuntu-24.04-arm = 4 vCPU/16 GB;
-# private repos only get 2 vCPU/8 GB and will likely blow the 6 h job limit), then
+# Usage: run manually in this PUBLIC repo. Standard ubuntu-24.04-arm runners are free for public repos, then
 # Actions -> "Build workerd arm64 (no tcmalloc)" -> Run workflow. The workerd_ref must equal the
-# workerd version your wrangler pins (wrangler 4.171.0 -> workerd 1.20260911.1 -> tag v1.20261201.1).
+# workerd version your wrangler pins (wrangler 4.171.0 -> workerd 1.20261201.1 -> tag v1.20261201.1).
 # A cold build is expected to take ~2.5-4 h. If it times out, just "Re-run jobs": the Bazel disk cache
 # is saved even on failure, so the re-run resumes where it stopped.
 #
-# On the phone:
+# On the Raspberry Pi:
 #   gh run download <run-id> -R <you>/<repo> -n workerd-linux-arm64-notcmalloc-v1.20261201.1 -D ~/workerd-notcmalloc
 #   chmod +x ~/workerd-notcmalloc/workerd
 #   export MINIFLARE_WORKERD_PATH=$HOME/workerd-notcmalloc/workerd

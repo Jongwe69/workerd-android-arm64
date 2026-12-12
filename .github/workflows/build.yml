@@ -10,12 +10,12 @@
 # Usage: put this file at .github/workflows/ in a PUBLIC repo (free ubuntu-24.04-arm = 4 vCPU/16 GB;
 # private repos only get 2 vCPU/8 GB and will likely blow the 6 h job limit), then
 # Actions -> "Build workerd arm64 (no tcmalloc)" -> Run workflow. The workerd_ref must equal the
-# workerd version your wrangler pins (wrangler 4.131.1 -> workerd 1.20260911.1 -> tag v1.20260911.1).
+# workerd version your wrangler pins (wrangler 4.171.0 -> workerd 1.20260911.1 -> tag v1.20261201.1).
 # A cold build is expected to take ~2.5-4 h. If it times out, just "Re-run jobs": the Bazel disk cache
 # is saved even on failure, so the re-run resumes where it stopped.
 #
 # On the phone:
-#   gh run download <run-id> -R <you>/<repo> -n workerd-linux-arm64-notcmalloc-v1.20260911.1 -D ~/workerd-notcmalloc
+#   gh run download <run-id> -R <you>/<repo> -n workerd-linux-arm64-notcmalloc-v1.20261201.1 -D ~/workerd-notcmalloc
 #   chmod +x ~/workerd-notcmalloc/workerd
 #   export MINIFLARE_WORKERD_PATH=$HOME/workerd-notcmalloc/workerd
 #   npx wrangler dev
@@ -26,9 +26,9 @@ on:
   workflow_dispatch:
     inputs:
       workerd_ref:
-        description: "workerd git tag to build; must match wrangler's pinned workerd (wrangler 4.131.1 -> v1.20260911.1)"
+        description: "workerd git tag to build; must match wrangler's pinned workerd (wrangler 4.171.0 -> v1.20261201.1)"
         required: true
-        default: v1.20260911.1
+        default: v1.20261201.1
 
 permissions:
   contents: read
@@ -115,19 +115,10 @@ jobs:
           if strings "$RUNNER_TEMP/workerd" | grep -q MmapAligned; then echo "::error::tcmalloc code present"; exit 1; fi
           "$RUNNER_TEMP/workerd" --version
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: workerd-linux-arm64-notcmalloc-${{ inputs.workerd_ref }}
-          path: ${{ runner.temp }}/workerd
-          if-no-files-found: error
-          retention-days: 30
-
       # Emulate the phone: an LD_PRELOAD shim reserves every free gap between 2^39 and 2^48 so all
       # later mmaps land below 2^39, like a CONFIG_ARM64_VA_BITS_39 kernel. Positive control: the stock
       # npm binary must die with the same MmapAligned() error seen on the phone.
       - name: Smoke test under emulated 39-bit address space
-        continue-on-error: true
         run: |
           set -u
           T="$RUNNER_TEMP/t"; mkdir -p "$T/do-data"; cd "$T"
@@ -215,3 +206,11 @@ jobs:
           kill $P 2>/dev/null || true; wait $P || true
           cat serve.log
           [ -n "$ok" ] || { echo "::error::new build did not serve under emulated 39-bit VA"; exit 1; }
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: workerd-linux-arm64-notcmalloc-${{ inputs.workerd_ref }}
+          path: ${{ runner.temp }}/workerd
+          if-no-files-found: error
+          retention-days: 30
